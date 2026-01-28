@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <title>لعبة XO - HCI Lab 2</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <style>
+    body {
+      margin: 0;
+      font-family: "Cairo", sans-serif;
+      background: linear-gradient(135deg, #667eea, #764ba2);
+      color: #fff;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    h1, h2 {
+      margin: 10px 0;
+    }
+
+    .screen {
+      width: 100%;
+      max-width: 420px;
+      background: rgba(255,255,255,0.15);
+      backdrop-filter: blur(10px);
+      border-radius: 20px;
+      padding: 20px;
+      margin-top: 40px;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.25);
+    }
+
+    input, select, button {
+      width: 100%;
+      padding: 12px;
+      margin: 8px 0;
+      border-radius: 12px;
+      border: none;
+      font-size: 16px;
+    }
+
+    input, select {
+      background: #fff;
+      color: #333;
+    }
+
+    button {
+      background: #ffcc70;
+      cursor: pointer;
+      font-weight: bold;
+    }
+
+    button:hover {
+      opacity: 0.9;
+    }
+
+    .board {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin: 20px 0;
+    }
+
+    .cell {
+      background: rgba(255,255,255,0.85);
+      color: #333;
+      font-size: 40px;
+      height: 90px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 15px;
+      cursor: pointer;
+      font-weight: bold;
+    }
+
+    .cell:hover {
+      background: #fff;
+    }
+
+    .hidden {
+      display: none;
+    }
+
+    .status {
+      text-align: center;
+      font-size: 18px;
+      margin-top: 10px;
+    }
+
+    footer {
+      margin-top: auto;
+      width: 100%;
+      background: rgba(0,0,0,0.3);
+      text-align: center;
+      padding: 10px;
+      font-size: 14px;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Start Screen -->
+  <div class="screen" id="startScreen">
+    <h1>🎮 لعبة XO</h1>
+
+    <label>اختر وضع اللعب:</label>
+    <select id="mode">
+      <option value="1">لاعب واحد</option>
+      <option value="2">لاعبان</option>
+    </select>
+
+    <input type="text" id="player1" placeholder="اسم اللاعب الأول">
+    <input type="text" id="player2" placeholder="اسم اللاعب الثاني (اختياري)">
+
+    <button onclick="startGame()">ابدأ اللعب</button>
+  </div>
+
+  <!-- Game Screen -->
+  <div class="screen hidden" id="gameScreen">
+    <h2 id="playersTitle"></h2>
+
+    <div class="board" id="board"></div>
+
+    <div class="status" id="status"></div>
+
+    <button onclick="resetGame()">إعادة اللعب</button>
+  </div>
+
+  <!-- Footer -->
+  <footer>
+    <div>Student Name: JASSAR YASIR D ALHAZMI (جسار ياسر دخيل الله الحازمي)</div>
+    <div>Student ID: 446003859</div>
+    <div>Supervised by: Mohammed Ahmed Jabali</div>
+  </footer>
+
+  <script>
+    const boardElement = document.getElementById("board");
+    const statusElement = document.getElementById("status");
+    const startScreen = document.getElementById("startScreen");
+    const gameScreen = document.getElementById("gameScreen");
+    const playersTitle = document.getElementById("playersTitle");
+
+    let board = ["", "", "", "", "", "", "", "", ""];
+    let currentPlayer = "X";
+    let gameActive = true;
+    let mode = 1;
+    let p1 = "";
+    let p2 = "الكمبيوتر";
+
+    function startGame() {
+      mode = document.getElementById("mode").value;
+      p1 = document.getElementById("player1").value || "اللاعب 1";
+      p2 = mode === "2" 
+        ? (document.getElementById("player2").value || "اللاعب 2") 
+        : "الكمبيوتر";
+
+      playersTitle.textContent = `${p1} (X) ضد ${p2} (O)`;
+
+      startScreen.classList.add("hidden");
+      gameScreen.classList.remove("hidden");
+
+      drawBoard();
+      statusElement.textContent = `دور ${p1}`;
+    }
+
+    function drawBoard() {
+      boardElement.innerHTML = "";
+      board.forEach((cell, index) => {
+        const div = document.createElement("div");
+        div.classList.add("cell");
+        div.textContent = cell;
+        div.onclick = () => handleMove(index);
+        boardElement.appendChild(div);
+      });
+    }
+
+    function handleMove(index) {
+      if (!gameActive || board[index] !== "") return;
+
+      board[index] = currentPlayer;
+      drawBoard();
+
+      if (checkWin()) {
+        const winner = currentPlayer === "X" ? p1 : p2;
+        statusElement.textContent = `🎉 الفائز هو ${winner}`;
+        gameActive = false;
+        return;
+      }
+
+      if (!board.includes("")) {
+        statusElement.textContent = "😐 تعادل!";
+        gameActive = false;
+        return;
+      }
+
+      currentPlayer = currentPlayer === "X" ? "O" : "X";
+      statusElement.textContent = `دور ${currentPlayer === "X" ? p1 : p2}`;
+
+      if (mode === "1" && currentPlayer === "O") {
+        setTimeout(computerMove, 500);
+      }
+    }
+
+    function computerMove() {
+      let emptyCells = board
+        .map((v, i) => v === "" ? i : null)
+        .filter(v => v !== null);
+
+      const move = emptyCells[Math.floor(Math.random() * emptyCells.length)];
+      handleMove(move);
+    }
+
+    function checkWin() {
+      const wins = [
+        [0,1,2],[3,4,5],[6,7,8],
+        [0,3,6],[1,4,7],[2,5,8],
+        [0,4,8],[2,4,6]
+      ];
+      return wins.some(combo =>
+        combo.every(i => board[i] === currentPlayer)
+      );
+    }
+
+    function resetGame() {
+      board = ["", "", "", "", "", "", "", "", ""];
+      currentPlayer = "X";
+      gameActive = true;
+      drawBoard();
+      statusElement.textContent = `دور ${p1}`;
+    }
+  </script>
+
+</body>
+</html>
